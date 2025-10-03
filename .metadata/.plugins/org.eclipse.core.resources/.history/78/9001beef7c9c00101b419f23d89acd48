@@ -1,0 +1,40 @@
+package admin;
+
+import dao.admin;
+import repository.adminRepository;
+
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.*;
+import java.io.IOException;
+
+@WebServlet("/AddAdminServlet")
+public class AddAdminServlet extends HttpServlet {
+    private static final long serialVersionUID = 1L;
+
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        String username = request.getParameter("newAdminUsername");
+        String email = request.getParameter("newAdminEmail");
+        String password = request.getParameter("newAdminPassword");
+
+        admin newAdmin = new admin();
+        newAdmin.setUsername(username);
+        newAdmin.setEmail(email);
+        newAdmin.setPassword(password);
+        newAdmin.setRole("admin"); // default role
+        newAdmin.setProfileImage("images/profile.webp"); // default image
+
+        try {
+            adminRepository repo = new adminRepository();
+            repo.create(newAdmin);
+            response.sendRedirect(request.getContextPath() + "/admin/setting.jsp");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            request.setAttribute("errorMessage", "Error adding admin: " + e.getMessage());
+            request.getRequestDispatcher("/admin/setting.jsp").forward(request, response);
+        }
+    }
+}

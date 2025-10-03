@@ -1,0 +1,98 @@
+<%@ page import="java.util.List" %>
+<%@ page import="dao.Cooking" %>
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8">
+  <title>Cooking Management</title>
+  <link rel="stylesheet" href="<%=request.getContextPath()%>/css/admin.css">
+  <style>
+    .hidden { display: none; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; border: 1px solid #ccc; text-align: center; }
+    img { width: 60px; height: auto; }
+    button { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; }
+    .edit { background: #28a745; color: white; }
+    .delete { background: #dc3545; color: white; }
+  </style>
+</head>
+<body>
+  <h1>Cooking Posts Management 🍲</h1>
+  <h2>Total Posts: <%= (request.getAttribute("cookingList") != null ? ((List<Cooking>)request.getAttribute("cookingList")).size() : 0) %></h2>
+
+  <button onclick="CookingModule.showForm()">➕ Add New Post</button>
+
+  <table>
+    <thead>
+      <tr>
+        <th>No</th><th>Thumbnail</th><th>Name</th><th>Cost</th><th>Description</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+    <%
+      List<Cooking> list = (List<Cooking>) request.getAttribute("cookingList");
+      if (list != null && !list.isEmpty()) {
+          int i=1;
+          for (Cooking c : list) {
+    %>
+      <tr>
+        <td><%= i++ %></td>
+        <td><% if (c.getImagePath()!=null) { %><img src="<%= c.getImagePath() %>"/><% } %></td>
+        <td><%= c.getName() %></td>
+        <td>Ks <%= c.getCost() %></td>
+        <td><%= c.getDescription() %></td>
+        <td>
+          <a href="CookingServlet?action=edit&id=<%=c.getId()%>"><button class="edit">Edit</button></a>
+          <a href="CookingServlet?action=delete&id=<%=c.getId()%>"><button class="delete">Delete</button></a>
+        </td>
+      </tr>
+    <% } } else { %>
+      <tr><td colspan="6">မရှိသေးပါ</td></tr>
+    <% } %>
+    </tbody>
+  </table>
+
+  <!-- Overlay -->
+  <div class="popup-overlay hidden" id="cookingOverlay" onclick="CookingModule.hideForm()"></div>
+  <!-- Form -->
+  <div class="popup-container hidden" id="cookingFormContainer">
+    <h2>Add / Edit Cooking Post</h2>
+    <form action="CookingServlet" method="post" enctype="multipart/form-data">
+      <input type="hidden" name="id" id="cookingId" value="<%= (request.getAttribute("editCooking")!=null?((Cooking)request.getAttribute("editCooking")).getId():"") %>">
+      <input type="hidden" name="action" value="<%= (request.getAttribute("editCooking")!=null?"update":"save") %>">
+
+      <label>Name:</label>
+      <input type="text" name="name" required value="<%= (request.getAttribute("editCooking")!=null?((Cooking)request.getAttribute("editCooking")).getName():"") %>">
+
+      <label>Cost:</label>
+      <input type="number" name="cost" required value="<%= (request.getAttribute("editCooking")!=null?((Cooking)request.getAttribute("editCooking")).getCost():"") %>">
+
+      <label>Description:</label>
+      <textarea name="description" rows="3" required><%= (request.getAttribute("editCooking")!=null?((Cooking)request.getAttribute("editCooking")).getDescription():"") %></textarea>
+
+      <label>Image:</label>
+      <input type="file" name="image">
+
+      <button type="submit">Save</button>
+      <button type="button" onclick="CookingModule.hideForm()">Cancel</button>
+    </form>
+  </div>
+
+  <script>
+    const CookingModule = {
+      showForm() {
+        document.getElementById("cookingOverlay").classList.remove("hidden");
+        document.getElementById("cookingFormContainer").classList.remove("hidden");
+      },
+      hideForm() {
+        document.getElementById("cookingOverlay").classList.add("hidden");
+        document.getElementById("cookingFormContainer").classList.add("hidden");
+      }
+    };
+    <% if (request.getAttribute("editCooking") != null) { %>
+      CookingModule.showForm();
+    <% } %>
+  </script>
+</body>
+</html>

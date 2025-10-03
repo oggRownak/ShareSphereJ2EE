@@ -1,0 +1,44 @@
+package admin;
+
+import dao.Book;
+import repository.BookRepository;
+
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.*;
+import java.io.IOException;
+import java.util.List;
+
+@WebServlet("/AdminDashboardServlet")
+public class AdminDashboardServlet extends HttpServlet {
+    private static final long serialVersionUID = 1L;
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        // ✅ Create repository instances
+        //BookRepository bookRepo = new BookRepository();
+        //UserRepository userRepo = new UserRepository();
+        //AdminRepository adminRepo = new AdminRepository();
+        //ProductRepository productRepo = new ProductRepository(); // domestic products
+        //PlantRepository plantRepo = new PlantRepository();       // gardening posts
+
+        // ✅ Fetch data
+        //List<Book> books = bookRepo.getAllBooks();
+        //List<User> users = userRepo.getAllUsers();
+        //List<Admin> admins = adminRepo.getAllAdmins();
+        //List<Product> products = productRepo.getAllProducts();
+        //List<Plant> plants = plantRepo.getAllPlants();
+
+        // ✅ Set attributes for JSP
+        //request.setAttribute("books", books);
+        //request.setAttribute("users", users);
+        //request.setAttribute("admins", admins);
+        //request.setAttribute("products", products);
+        //request.setAttribute("plants", plants);
+
+        // ✅ Forward to dashboard JSP
+        request.getRequestDispatcher("/admin/admin-dashboard.jsp").forward(request, response);
+    }
+}

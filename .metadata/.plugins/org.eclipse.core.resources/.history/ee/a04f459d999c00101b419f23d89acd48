@@ -1,0 +1,34 @@
+package user;
+
+import dao.Book;
+import repository.BookRepository;
+
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.*;
+import java.io.IOException;
+import java.util.List;
+
+@WebServlet("/UserBookServlet")
+public class UserBookServlet extends HttpServlet {
+    private static final long serialVersionUID = 1L;
+
+    private BookRepository bookRepo = new BookRepository();
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        try {
+            List<Book> books = bookRepo.getAllBooks();
+            request.setAttribute("books", books);
+
+            // forward to JSP
+            request.getRequestDispatcher("/user/userbook.jsp").forward(request, response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            request.setAttribute("errorMessage", "Error loading books: " + e.getMessage());
+            request.getRequestDispatcher("/error.jsp").forward(request, response);
+        }
+    }
+}

@@ -1,0 +1,78 @@
+package repository;
+
+import dao.Cooking;
+import dao.dbConnection;
+
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+
+public class CookingRepository {
+
+    public void saveCooking(Cooking cooking) throws Exception {
+        String sql = "INSERT INTO cooking_posts (name, cost, description, image_path) VALUES (?, ?, ?, ?)";
+        try (Connection conn = dbConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, cooking.getName());
+            ps.setDouble(2, cooking.getCost());
+            ps.setString(3, cooking.getDescription());
+            ps.setString(4, cooking.getImagePath());
+            ps.executeUpdate();
+        }
+    }
+
+    public void updateCooking(Cooking cooking) throws Exception {
+        String sql = "UPDATE cooking_posts SET name=?, cost=?, description=?, image_path=? WHERE id=?";
+        try (Connection conn = dbConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, cooking.getName());
+            ps.setDouble(2, cooking.getCost());
+            ps.setString(3, cooking.getDescription());
+            ps.setString(4, cooking.getImagePath());
+            ps.setInt(5, cooking.getId());
+            ps.executeUpdate();
+        }
+    }
+
+    public void deleteCooking(int id) throws Exception {
+        String sql = "DELETE FROM cooking_posts WHERE id=?";
+        try (Connection conn = dbConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.executeUpdate();
+        }
+    }
+
+    public Cooking getCookingById(int id) throws Exception {
+        String sql = "SELECT * FROM cooking_posts WHERE id=?";
+        try (Connection conn = dbConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return extractCooking(rs);
+            }
+        }
+        return null;
+    }
+
+    public List<Cooking> getAllCooking() throws Exception {
+        List<Cooking> list = new ArrayList<>();
+        String sql = "SELECT * FROM cooking_posts ORDER BY id DESC";
+        try (Connection conn = dbConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) list.add(extractCooking(rs));
+        }
+        return list;
+    }
+
+    private Cooking extractCooking(ResultSet rs) throws SQLException {
+        Cooking c = new Cooking();
+        c.setId(rs.getInt("id"));
+        c.setName(rs.getString("name"));
+        c.setCost(rs.getDouble("cost"));
+        c.setDescription(rs.getString("description"));
+        c.setImagePath(rs.getString("image_path"));
+        return c;
+    }
+}

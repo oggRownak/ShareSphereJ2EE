@@ -1,0 +1,788 @@
+<%@ page import="java.util.List" %>
+<%@ page import="dao.Book" %>   <!-- ✅ Import the Book model -->
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
+          width='40' height='40' viewBox='0 0 48 48' fill='none'%3E%3Ccircle cx='24' cy='24' r='20' 
+          fill='%2322C55E'/%3E%3Ccircle cx='16' cy='20' r='4' fill='white'/%3E%3Ccircle cx='24' cy='32' r='4' 
+          fill='white'/%3E%3Ccircle cx='32' cy='20' r='4' fill='white'/%3E%3Cpath d='M16 20L24 32L32 20' 
+          stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+    <title>ShareSphere Books Page</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="<%=request.getContextPath()%>/css/admin.css">
+
+    <style>
+        .hidden { display: none; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; border: 1px solid #ccc; text-align:center; }
+        img { width: 60px; height:auto; border-radius: 4px; }
+        button { padding: 8px 14px; border:none; border-radius:4px; cursor:pointer; }
+        button.edit { background:#28a745; color:white; }
+        button.delete { background:#dc3545; color:white; }
+        button.edit:hover { background:#0c8137; transform:scale(1.03); }
+        button.delete:hover { background:#7c0f1a; transform:scale(1.03); }
+        @charset "UTF-8";
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+:root{
+        --primary-color: #22c55d ;
+        --secondary-color: #077a31;
+        --text-color: #1F2937;
+        --bg-color: #F8FAF9;
+        --card-bg: #FFFFFF;
+    }
+
+body {
+  font-family: 'Times New Roman', Times, serif;
+  background: #f0f2f5;
+  height: 100vh;
+  overflow: hidden; /* prevent body scroll, let main handle scrolling */
+}
+
+/* Sidebar */
+aside {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 240px;
+  height: 100%;
+  background-color: #1f2937;
+  color: white;
+  padding: 25px;
+  overflow-y: auto; /* scroll inside sidebar if content overflows */
+}
+
+aside h2 {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  color: white;
+  font-size: 24px;
+  margin-bottom: 35px;
+}
+
+aside a {
+  display: block;
+  height: 40px;
+  line-height: 40px;
+  color: white;
+  text-decoration: none;
+  margin: 18px 0;
+  font-size: 17px;
+  transition: color 0.2s;
+}
+aside a i {
+  padding: 0 10px 0 10px;
+}
+aside a:hover {
+  color: #3b82f6;
+}
+aside a.active {
+  color: #3b82f6;
+}
+
+/* Main layout */
+.main {
+  margin-left: 240px; /* leave space for fixed sidebar */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* main header fixed, content scrolls */
+}
+.main-container {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* main header fixed, content scrolls */
+}
+header {
+  position: sticky;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 40px;
+  background: white;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+}
+
+header .logo {
+  font-weight: bold;
+  color: #1f2937;
+  font-size: 24px;
+}
+
+header .profile-container {
+  display: flex;
+  align-items: center;
+}
+header .profile-container span {
+  font-size: 20px;
+  font-family: 'Times New Roman', Times, serif;
+  font-weight: 600;
+}
+header img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-left: 12px;
+  cursor: pointer;
+}
+
+/* Scrollable content */
+.mainContent {
+  flex: 1;
+  overflow-y: auto; /* allow scroll */
+  padding: 30px 2rem 2rem;
+  min-height: 0;
+  z-index: 1000;
+}
+.tables {
+    height: calc(100vh - 100px);
+    overflow: hidden;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    scroll-behavior: smooth;
+}
+
+.tables{
+    flex-grow: 1;
+    min-height: 0; /* Crucial for flex scrolling */
+    overflow-y: auto;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+    align-content: flex-start;
+}
+
+/* Corrected scrollbar styling */
+.tables::-webkit-scrollbar {
+    width: 10px;
+}
+
+.tables::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+.tables::-webkit-scrollbar-thumb {
+    background: var(--primary-color);
+    border-radius: 10px;
+}
+
+.tables::-webkit-scrollbar-thumb:hover {
+    background: var(--secondary-color);
+}
+
+/* For Firefox */
+.tables {
+    scrollbar-width: thin;
+    scrollbar-color: var(--primary-color) #f1f1f1;
+}
+/* Sections */
+.section {
+  max-width: 1300;
+  padding-top: 20px;
+  animation: fadeIn 0.5s ease;
+}
+.section h2 {
+  font-size: 2rem;
+  text-align: center;
+  margin-bottom: 1rem;
+  color: var(--text-color, #1f2937);
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.section.active {
+  display: block;
+}
+#home.section.active {
+  text-align: center;
+}
+#home.section.active h1 {
+  margin-bottom: 1rem;
+  color: var(--text-color, #1f2937);
+  font-size: 2.2rem;
+}
+
+/* Dashboard cards */
+.dashboard {
+  padding: 40px;
+  margin: 20px;
+  display: grid;
+  grid-template-columns: minmax(250px, 1fr) repeat(2, 1fr);
+  grid-template-rows: repeat(2, auto);
+  gap: 50px;
+  row-gap: 50px;
+  background-color: transparent;
+  border-radius: 20px;
+}
+
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 25px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.486);
+  position: relative;
+  transition: transform 0.2s;
+}
+.card:hover {
+  transform: translateY(-5px);
+}
+.card h3 {
+  font-size: 18px;
+  color: #1f2937;
+}
+.card .count {
+  font-size: 28px;
+  font-weight: bold;
+  margin: 12px 0;
+  color: #3b82f6;
+}
+.card i {
+  font-size: 26px;
+  color: #3b82f6;
+  position: absolute;
+  top: 18px;
+  right: 20px;
+}
+.card .view {
+  color: #2563eb;
+  font-size: 15px;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+/* Table & Form shared style (books + planting) */
+h1 { text-align: center; }
+.form-container, .table-container {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  margin-bottom: 20px;
+}
+.hidden {
+  display: none;
+}
+
+.popup-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 999;
+}
+
+.popup-container {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+  width: 50%;
+  height: 530px;
+}
+
+input {
+  width: 100%;
+  padding: 8px;
+  margin-top: 6px;
+  margin-bottom: 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+.popupBook-container {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+  z-index: 1000;
+  width: 50%;
+  height: fit-content;
+}
+#bookForm textarea {
+  width: 100%;
+  height: 70px;
+  padding: 8px;
+  margin-top: 6px;
+  margin-bottom: 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+textarea {
+  width: 100%;
+  height: 150px;
+  padding: 8px;
+  margin-top: 6px;
+  margin-bottom: 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+button {
+  padding: 8px 14px;
+  border: none;
+  background: #007bff;
+  color: white;
+  border-radius: 4px;
+  cursor: pointer;
+}
+#businessForm label[for="businessImage"],
+#plantForm label[for="plantImage"],
+#bookForm label[for="bookPDF"],
+#bookForm label[for="bookImage"] {
+  background-color: #007bff;
+  width: fit-content;
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+  margin-bottom: 8px;
+  transition: background 0.2s, transform 0.2s;
+  align-items: center;
+  gap: 10px; /* spacing between icon and text */
+}
+#businessForm label[for="businessImage"],
+#plantForm label[for="plantImage"],
+#bookForm label[for="bookPDF"],
+#bookForm label[for="bookImage"]  i {
+    margin-right: 10px;
+    vertical-align: middle;
+}
+#businessForm label[for="businessImage"]:hover,
+#plantForm label[for="plantImage"]:hover,
+#bookForm label[for="bookPDF"]:hover,
+#bookForm label[for="bookImage"]:hover {
+  transform: scale(1.05);
+  background-color: #1d4ed8;
+}
+.cancel-button{
+  background-color: red;
+}
+.cancel-button:hover{
+  transform: scale(1.05);
+  background-color: rgb(173, 17, 17);
+}
+
+.edit { background: #28a745;margin: 10px;width: fit-content; }
+.delete { background: #dc3545; margin: 10px;width: fit-content;}
+.edit:hover { background: #0c8137; transform: scale(1.03); }
+.delete:hover { background: #7c0f1a; transform: scale(1.03); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 10px; border: 1px solid #ccc; }
+td { text-align: center; vertical-align: middle; }
+img { width: 60px; height: auto; }
+.hidden { display: none; }
+.delete i{
+  margin-right: 5px;
+}
+/* setting css */
+.setting{
+  width: 90%;
+  height: 500px;
+  justify-content: center;
+  margin-left: 5%;
+  border-radius: 20px;
+  background-color: transparent;
+}
+.setting-sidebar {
+  width: 260px;
+  color: black;
+  margin: 20px;
+  background-color: white;
+  padding: 80px 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 20px;
+  position: relative;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.29);
+}
+.setting-sidebar .avatar {
+  width: 80px;
+  height: 80px;
+  background-color: #60a5fa;
+  border-radius: 50%;
+  overflow: hidden;
+  margin-bottom: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: bold;
+  color: white;
+}
+.setting-sidebar .avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.setting-sidebar .name {
+  font-size: 18px;
+  font-weight: bold;
+}
+.setting-sidebar .email {
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+.setting-sidebar a {
+  color: black;
+  text-decoration: none;
+  margin: 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  font-size: 16px;
+}
+.setting-sidebar a:hover {
+  color: #4781de;
+}
+.main-content {
+  flex: 1;
+  margin: 20px;
+  background-color: white;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.29);
+  padding: 30px 40px;
+  border-radius: 20px;
+  position: relative;
+}
+.back-btn {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  font-size: 18px;
+  color: #1f2937;
+  text-decoration: none;
+  font-weight: 500;
+}
+.back-btn :hover {
+  color: #2563eb;
+}
+
+h2 {
+  margin-bottom: 20px;
+  color: #1f2937;
+}
+label {
+  display: block;
+  margin-top: 15px;
+  color: #1f2937;
+  font-weight: 500;
+}
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="file"] {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  margin-top: 10px;
+}
+button {
+  margin-top: 20px;
+  padding: 10px 20px;
+  background-color: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+}
+button:hover {
+  transform: scale(1.05);
+  background-color: #1d4ed8;
+}
+#addAdminSection {
+  display: none;
+}
+
+#users table td img{
+  align-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+}
+.feedback-table td img{
+  align-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  animation: fadeSlideUp 0.8s ease;
+}
+
+th, td {
+  padding: 14px 16px;
+  text-align: center;
+  border-bottom: 1px solid #eee;
+}
+td{
+    max-width: 150px;
+    white-space: nowrap;
+    -webkit-line-clamp: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -webkit-box-orient: vertical;
+    border: 1px solid rgba(47, 47, 47, 0.426);
+}
+th {
+  background-color: #007bff;
+  color: white;
+}
+
+tr:hover {
+  background-color: #fff5f8;
+}
+
+.suspend-btn {
+  background: #f0ad4e;
+  color: white;
+  margin-right: 6px;
+}
+.suspend-btn:hover {
+  background: #c8801b;
+}
+.active-status {
+  color: green;
+  font-weight: bold;
+}
+
+.suspended-status {
+  color: red;
+  font-weight: bold;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.count-text {
+  margin-bottom: 10px;
+  align-items: start;
+  padding: 15px 25px;
+  background-color: #fff;   /* red shade */
+  color: #fff;
+  border-radius: 12px;
+  display: flex;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.338);
+  width: fit-content;
+  text-align: center;
+}
+
+.count-text h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: 0.5px;
+}
+        
+    </style>
+</head>
+<body>
+    <div class="main-container" id="dashboard-container">
+        <header>
+            <div class="logo">Admin Dashboard</div>
+            <div class="profile-container">
+                <!-- Profile can be added here -->
+            </div>
+        </header>
+
+        <main id="mainContent">
+            <section id="books" class="section">
+                <h1 style="margin-top:20px;">Books Management</h1>
+
+                <div class="count-text" style="margin-left:20px;">
+                    <h2>Total Books Posts: 
+                        <span id="totalBooksCount">
+                            <%= (request.getAttribute("books") != null ? ((List<Book>)request.getAttribute("books")).size() : 0) %>
+                        </span>
+                    </h2>
+                </div>
+
+                <div class="table-container" style="margin:0 20px;">
+                    <button type="button" onclick="BooksModule.showForm()" style="margin-bottom: 10px;">Add New Book</button>
+                    
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Thumbnail</th>
+                                <th>Name</th>
+                                <th>Author</th>
+                                <th>Description</th>
+                                <th>PDF</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <%
+                                List<Book> books = (List<Book>) request.getAttribute("books");
+                                if (books != null && !books.isEmpty()) {
+                                    int i = 1;
+                                    for (Book book : books) {
+                            %>
+                            <tr>
+                                <td><%= i++ %></td>
+                                <td>
+                                    <% if (book.getImagePath() != null && !book.getImagePath().isEmpty()) { %>
+                                        <img src="<%= book.getImagePath() %>" alt="thumbnail">
+                                    <% } %>
+                                </td>
+                                <td><%= book.getName() %></td>
+                                <td><%= book.getAuthor() %></td>
+                                <td><%= book.getDescription() %></td>
+                                <td>
+                                    <% if (book.getPdfPath() != null && !book.getPdfPath().isEmpty()) { %>
+                                        <a href="<%= book.getPdfPath() %>" target="_blank">View PDF</a>
+                                    <% } else { %>
+                                        N/A
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <form action="BookServlet" method="get" style="display:inline;">
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="id" value="<%= book.getId() %>">
+                                        <button type="submit" class="delete">Delete</button>
+                                    </form>
+                                    <a href="BookServlet?action=edit&id=<%= book.getId() %>">
+                                        <button type="button" class="edit">Edit</button>
+                                    </a>
+                                </td>
+                            </tr>
+                            <%
+                                    }
+                                } else {
+                            %>
+                            <tr>
+                                <td colspan="7" style="text-align:center;">No books found.</td>
+                            </tr>
+                            <%
+                                }
+                            %>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Overlay -->
+                <div class="popup-overlay hidden" id="bookOverlay"></div>
+
+                <!-- Form -->
+                <div class="popup-container hidden" id="bookFormContainer" style="height: fit-content;">
+                    <h2 id="bookFormTitle">Add / Edit Book</h2>
+                    <form id="bookForm" action="<%=request.getContextPath()%>/BookServlet" method="post" enctype="multipart/form-data">
+                        <input type="hidden" id="bookId" name="id" value="<%= (request.getAttribute("editBook") != null ? ((Book)request.getAttribute("editBook")).getId() : "") %>">
+                        <input type="hidden" name="action" value="<%= (request.getAttribute("editBook") != null ? "update" : "save") %>">
+
+                        <label>Book Name:</label>
+                        <input type="text" id="bookName" name="name" required value="<%= (request.getAttribute("editBook") != null ? ((Book)request.getAttribute("editBook")).getName() : "") %>">
+
+                        <label>Author:</label>
+                        <input type="text" id="bookAuthor" name="author" required value="<%= (request.getAttribute("editBook") != null ? ((Book)request.getAttribute("editBook")).getAuthor() : "") %>">
+
+                        <label>Description:</label>
+                        <textarea id="bookDescription" name="description" rows="3" required><%= (request.getAttribute("editBook") != null ? ((Book)request.getAttribute("editBook")).getDescription() : "") %></textarea>
+
+                        <label for="bookImage"><i class="fas fa-upload"></i> Add Thumbnail</label>
+                        <input type="file" id="bookImage" name="image" accept="image/*" style="display: none;">
+
+                        <label for="bookPDF"><i class="fas fa-upload"></i> Add Book PDF</label>
+                        <input type="file" id="bookPDF" name="pdf" accept="application/pdf" style="display: none;">
+
+                        <button type="submit">Save Book</button>
+                        <button type="button" onclick="BooksModule.hideForm()" class="cancel-button">Cancel</button>
+                    </form>
+                </div>
+
+            </section>
+        </main>
+        <div class="backBtn">
+        	<a href="<%=request.getContextPath()%>/admin/admin-dashboard.jsp">Back</a>
+        </div>
+    </div>
+
+    <script>
+		const BooksModule = {
+		    showForm(editMode = false) {
+		        document.getElementById("bookOverlay").classList.remove("hidden");
+		        document.getElementById("bookFormContainer").classList.remove("hidden");
+		
+		        // Reset form when adding a new book
+		        if (!editMode) {
+		            document.getElementById("bookFormTitle").textContent = "Add New Book";
+		            document.getElementById("bookId").value = "";
+		            document.querySelector("input[name='action']").value = "save";
+		            document.getElementById("bookName").value = "";
+		            document.getElementById("bookAuthor").value = "";
+		            document.getElementById("bookDescription").value = "";
+		        } else {
+		            document.getElementById("bookFormTitle").textContent = "Edit Book";
+		            document.querySelector("input[name='action']").value = "update";
+		        }
+		    },
+		
+		    hideForm() {
+		        document.getElementById("bookOverlay").classList.add("hidden");
+		        document.getElementById("bookFormContainer").classList.add("hidden");
+		    }
+		};
+		
+		// Hide when overlay is clicked
+		document.getElementById("bookOverlay").addEventListener("click", () => {
+		    BooksModule.hideForm();
+		});
+		
+		// Auto-show Edit form if editing
+		window.addEventListener("DOMContentLoaded", () => {
+		    <% if (request.getAttribute("editBook") != null) { %>
+		        BooksModule.showForm(true);
+		    <% } %>
+		});
+	</script>
+</body>
+</html>

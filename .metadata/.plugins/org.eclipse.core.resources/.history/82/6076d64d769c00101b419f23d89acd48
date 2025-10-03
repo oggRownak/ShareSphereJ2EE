@@ -1,0 +1,39 @@
+package admin;
+
+import dao.admin;
+import repository.adminRepository;
+
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.*;
+import java.io.IOException;
+
+@WebServlet("/SettingServlet")
+public class SettingServlet extends HttpServlet {
+    private static final long serialVersionUID = 1L;
+
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        HttpSession session = request.getSession();
+        admin loggedAdmin = (admin) session.getAttribute("admin");
+
+        if (loggedAdmin == null) {
+            // Redirect to login if not logged in
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
+        }
+
+        try {
+            // You can reload admin data from DB if needed
+            adminRepository repo = new adminRepository();
+            loggedAdmin = repo.login(loggedAdmin.getUsername(), loggedAdmin.getPassword());
+            session.setAttribute("admin", loggedAdmin);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        request.getRequestDispatcher("/admin/setting.jsp").forward(request, response);
+    }
+}

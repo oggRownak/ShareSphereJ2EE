@@ -1,0 +1,76 @@
+package user;
+
+import dao.Review;
+import repository.ReviewRepository;
+import dao.users;
+
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.*;
+import java.io.IOException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+
+@WebServlet("/UserReviewServlet")
+public class UserReviewServlet extends HttpServlet {
+    private static final long serialVersionUID = 1L;
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        request.setCharacterEncoding("UTF-8");
+        HttpSession session = request.getSession();
+
+        // Check login
+        users loggedUser = (users) session.getAttribute("user");
+        if (loggedUser == null) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
+        }
+
+        String action = request.getParameter("action");
+        if (action == null) action = "add";
+
+        try {
+            if (action.equals("add")) {
+                // Add new review
+                String reviewText = request.getParameter("reviewText");
+                if (reviewText != null && !reviewText.trim().isEmpty()) {
+                    Review review = new Review();
+                    review.setUserId(loggedUser.getId());
+                    review.setReviewText(reviewText.trim());
+                    review.setCreatedAt(Timestamp.from(Instant.now()));
+
+                    ReviewRepository.saveReview(review);
+                }
+            } else if (action.equals("delete")) {
+                // Delete review
+                String idStr = request.getParameter("id");
+                if (idStr != null) {
+                    int id = Integer.parseInt(idStr);
+                    ReviewRepository.deleteReview(id, loggedUser.getId()); // ensures only owner can delete
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        // Redirect back to review page
+        response.sendRedirect(request.getContextPath() + "/admin/review.jsp");
+    }
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        try {
+            List<Review> reviews = ReviewRepository.getAllReviews();
+            request.setAttribute("reviews", reviews);
+            request.getRequestDispatcher("/review.jsp").forward(request, response);
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new ServletException(e);
+        }
+    }
+}

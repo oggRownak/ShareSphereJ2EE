@@ -1,0 +1,87 @@
+package admin;
+
+import dao.Cooking;
+import repository.CookingRepository;
+
+import javax.servlet.ServletException;
+import javax.servlet.annotation.MultipartConfig;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.*;
+import java.io.File;
+import java.io.IOException;
+import java.util.List;
+
+@WebServlet("/CookingServlet")
+@MultipartConfig(fileSizeThreshold = 1024*1024, maxFileSize = 10*1024*1024, maxRequestSize = 50*1024*1024)
+public class CookingServlet extends HttpServlet {
+    private static final long serialVersionUID = 1L;
+    private CookingRepository repo = new CookingRepository();
+
+    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        String action = request.getParameter("action");
+        String idParam = request.getParameter("id");
+
+        try {
+            if ("delete".equals(action) && idParam != null) {
+                repo.deleteCooking(Integer.parseInt(idParam));
+                response.sendRedirect(request.getContextPath() + "/admin/cook.jsp");
+                return;
+            }
+
+            if ("edit".equals(action) && idParam != null) {
+                Cooking editCooking = repo.getCookingById(Integer.parseInt(idParam));
+                request.setAttribute("editCooking", editCooking);
+            }
+
+            List<Cooking> cookingList = repo.getAllCooking();
+            request.setAttribute("cookingList", cookingList);
+            request.getRequestDispatcher("/admin/cook.jsp").forward(request, response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.sendError(500, "Server error: " + e.getMessage());
+        }
+    }
+
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        String action = request.getParameter("action");
+        String idParam = request.getParameter("id");
+
+        String name = request.getParameter("name");
+        String description = request.getParameter("description");
+        String costParam = request.getParameter("cost");
+        double cost = (costParam != null && !costParam.isEmpty()) ? Double.parseDouble(costParam) : 0;
+
+        Part filePart = request.getPart("image");
+        String imagePath = null;
+        if (filePart != null && filePart.getSize() > 0) {
+            String fileName = System.currentTimeMillis() + "_" + filePart.getSubmittedFileName();
+            String uploadPath = getServletContext().getRealPath("/uploads/");
+            File uploadDir = new File(uploadPath);
+            if (!uploadDir.exists()) uploadDir.mkdirs();
+            filePart.write(uploadPath + File.separator + fileName);
+            imagePath = request.getContextPath() + "/uploads/" + fileName;
+        }
+
+        try {
+            Cooking cooking = new Cooking();
+            cooking.setName(name);
+            cooking.setDescription(description);
+            cooking.setCost(cost);
+            cooking.setImagePath(imagePath);
+
+            if ("update".equals(action) && idParam != null && !idParam.isEmpty()) {
+                cooking.setId(Integer.parseInt(idParam));
+                repo.updateCooking(cooking);
+            } else {
+                repo.saveCooking(cooking);
+            }
+
+            response.sendRedirect(request.getContextPath() + "/admin/cook.jsp");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.sendError(500, "Server error: " + e.getMessage());
+        }
+    }
+}

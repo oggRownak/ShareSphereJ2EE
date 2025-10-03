@@ -1,0 +1,57 @@
+package user;
+
+import dao.users;
+import repository.userRepository;
+
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.*;
+import java.io.IOException;
+import java.sql.*;
+
+import dao.dbConnection;
+
+@WebServlet("/AddReviewServlet")
+public class AddReviewServlet extends HttpServlet {
+    private static final long serialVersionUID = 1L;
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
+        }
+
+        users currentUser = (users) session.getAttribute("user");
+        if (currentUser == null) {
+            response.sendRedirect(request.getContextPath() + "/login.jsp");
+            return;
+        }
+
+        String reviewText = request.getParameter("reviewText");
+        if (reviewText == null || reviewText.trim().isEmpty()) {
+            session.setAttribute("errorMessage", "Review cannot be empty!");
+            response.sendRedirect(request.getContextPath() + "/user/setting.jsp#share");
+            return;
+        }
+
+        try (Connection conn = dbConnection.getConnection()) {
+            String sql = "INSERT INTO reviews (user_id, review_text) VALUES (?, ?)";
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ps.setInt(1, currentUser.getId());
+            ps.setString(2, reviewText.trim());
+            ps.executeUpdate();
+
+            session.setAttribute("successMessage", "Review submitted successfully!");
+            response.sendRedirect(request.getContextPath() + "/user/setting.jsp#share");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            session.setAttribute("errorMessage", "Failed to submit review!");
+            response.sendRedirect(request.getContextPath() + "/user/setting.jsp#share");
+        }
+    }
+}

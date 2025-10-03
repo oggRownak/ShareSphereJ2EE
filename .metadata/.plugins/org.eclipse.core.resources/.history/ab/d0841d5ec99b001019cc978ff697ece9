@@ -1,0 +1,134 @@
+package admin;
+
+import dao.Garden;
+import repository.GardenRepository;
+
+import javax.servlet.ServletException;
+import javax.servlet.annotation.MultipartConfig;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.*;
+import java.io.File;
+import java.io.IOException;
+import java.util.List;
+
+@WebServlet("/GardenServlet")
+@MultipartConfig(
+        fileSizeThreshold = 1024 * 1024 * 1,
+        maxFileSize = 1024 * 1024 * 10,
+        maxRequestSize = 1024 * 1024 * 15
+)
+public class GardenServlet extends HttpServlet {
+
+    private GardenRepository gardenRepo;
+
+    @Override
+    public void init() {
+        gardenRepo = new GardenRepository();
+    }
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        String action = request.getParameter("action");
+        try {
+            if ("delete".equals(action)) {
+                deleteGarden(request, response);
+            } else if ("edit".equals(action)) {
+                showEditForm(request, response);
+            } else {
+                listGardens(request, response);
+            }
+        } catch (Exception e) {
+            throw new ServletException(e);
+        }
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        String action = request.getParameter("action");
+        try {
+            if ("update".equals(action)) {
+                updateGarden(request, response);
+            } else {
+                saveGarden(request, response);
+            }
+        } catch (Exception e) {
+            throw new ServletException(e);
+        }
+    }
+
+    private void listGardens(HttpServletRequest request, HttpServletResponse response)
+            throws Exception {
+        List<Garden> gardens = gardenRepo.getAllGardens();
+        request.setAttribute("gardens", gardens);
+        request.getRequestDispatcher("/admin/garden.jsp").forward(request, response);
+    }
+
+    private void saveGarden(HttpServletRequest request, HttpServletResponse response)
+            throws Exception {
+        String name = request.getParameter("name");
+        double cost = Double.parseDouble(request.getParameter("cost"));
+        String description = request.getParameter("description");
+
+        String uploadPath = getServletContext().getRealPath("") + File.separator + "uploads";
+        File uploadDir = new File(uploadPath);
+        if (!uploadDir.exists()) uploadDir.mkdir();
+
+        String imagePath = uploadFile(request.getPart("image"), uploadPath);
+
+        Garden g = new Garden(name, cost, description, imagePath);
+        gardenRepo.saveGarden(g);
+
+        response.sendRedirect("GardenServlet");
+    }
+
+    private void updateGarden(HttpServletRequest request, HttpServletResponse response)
+            throws Exception {
+        int id = Integer.parseInt(request.getParameter("id"));
+        Garden g = gardenRepo.getGardenById(id);
+        if (g == null) {
+            response.sendRedirect("GardenServlet");
+            return;
+        }
+
+        g.setName(request.getParameter("name"));
+        g.setCost(Double.parseDouble(request.getParameter("cost")));
+        g.setDescription(request.getParameter("description"));
+
+        String uploadPath = getServletContext().getRealPath("") + File.separator + "uploads";
+        File uploadDir = new File(uploadPath);
+        if (!uploadDir.exists()) uploadDir.mkdir();
+
+        String imagePath = uploadFile(request.getPart("image"), uploadPath);
+        if (imagePath != null && !imagePath.isEmpty()) g.setImagePath(imagePath);
+
+        gardenRepo.updateGarden(g);
+        response.sendRedirect("GardenServlet");
+    }
+
+    private void deleteGarden(HttpServletRequest request, HttpServletResponse response)
+            throws Exception {
+        int id = Integer.parseInt(request.getParameter("id"));
+        gardenRepo.deleteGarden(id);
+        response.sendRedirect("GardenServlet");
+    }
+
+    private void showEditForm(HttpServletRequest request, HttpServletResponse response)
+            throws Exception {
+        int id = Integer.parseInt(request.getParameter("id"));
+        Garden g = gardenRepo.getGardenById(id);
+        request.setAttribute("editGarden", g);
+        listGardens(request, response);
+    }
+
+    private String uploadFile(Part part, String uploadPath) throws IOException {
+        if (part != null && part.getSize() > 0) {
+            String fileName = new File(part.getSubmittedFileName()).getName();
+            String filePath = uploadPath + File.separator + fileName;
+            part.write(filePath);
+            return "uploads/" + fileName;
+        }
+        return null;
+    }
+}

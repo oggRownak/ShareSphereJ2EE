@@ -1,0 +1,94 @@
+<%@ page import="java.util.List" %>
+<%@ page import="dao.Garden" %>
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>ShareSphere Gardening</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="<%=request.getContextPath()%>/css/admin.css">
+</head>
+<body>
+<div class="main-container">
+    <h1>Gardening Posts Management</h1>
+    <h2>Total Garden Posts: <%= (request.getAttribute("gardens") != null ? ((List<Garden>)request.getAttribute("gardens")).size() : 0) %></h2>
+    
+    <button onclick="GardenModule.showForm()">Add New Garden Post</button>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>No</th><th>Thumbnail</th><th>Name</th><th>Cost</th><th>Description</th><th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        <%
+            List<Garden> gardens = (List<Garden>) request.getAttribute("gardens");
+            if (gardens != null && !gardens.isEmpty()) {
+                int i = 1;
+                for (Garden g : gardens) {
+        %>
+            <tr>
+                <td><%= i++ %></td>
+                <td><% if (g.getImagePath() != null) { %><img src="<%= g.getImagePath() %>" width="60"/><% } %></td>
+                <td><%= g.getName() %></td>
+                <td>$<%= g.getCost() %></td>
+                <td><%= g.getDescription() %></td>
+                <td>
+                    <form action="GardenServlet" method="get" style="display:inline;">
+                        <input type="hidden" name="action" value="delete">
+                        <input type="hidden" name="id" value="<%= g.getId() %>">
+                        <button class="delete">Delete</button>
+                    </form>
+                    <a href="GardenServlet?action=edit&id=<%= g.getId() %>"><button class="edit">Edit</button></a>
+                </td>
+            </tr>
+        <% } } else { %>
+            <tr><td colspan="6">No garden posts found.</td></tr>
+        <% } %>
+        </tbody>
+    </table>
+
+    <div class="popup-overlay hidden" id="gardenOverlay"></div>
+    <div class="popup-container hidden" id="gardenFormContainer">
+        <h2 id="gardenFormTitle">Add / Edit Garden Post</h2>
+        <form action="GardenServlet" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="id" id="gardenId" value="<%= (request.getAttribute("editGarden") != null ? ((Garden)request.getAttribute("editGarden")).getId() : "") %>">
+            <input type="hidden" name="action" value="<%= (request.getAttribute("editGarden") != null ? "update" : "save") %>">
+
+            <label>Name:</label>
+            <input type="text" name="name" required value="<%= (request.getAttribute("editGarden") != null ? ((Garden)request.getAttribute("editGarden")).getName() : "") %>">
+
+            <label>Cost:</label>
+            <input type="number" name="cost" required value="<%= (request.getAttribute("editGarden") != null ? ((Garden)request.getAttribute("editGarden")).getCost() : "") %>">
+
+            <label>Description:</label>
+            <textarea name="description" rows="3" required><%= (request.getAttribute("editGarden") != null ? ((Garden)request.getAttribute("editGarden")).getDescription() : "") %></textarea>
+
+            <label>Thumbnail:</label>
+            <input type="file" name="image">
+
+            <button type="submit">Save</button>
+            <button type="button" onclick="GardenModule.hideForm()">Cancel</button>
+        </form>
+    </div>
+</div>
+
+<script>
+const GardenModule = {
+    showForm(editMode=false) {
+        document.getElementById("gardenOverlay").classList.remove("hidden");
+        document.getElementById("gardenFormContainer").classList.remove("hidden");
+    },
+    hideForm() {
+        document.getElementById("gardenOverlay").classList.add("hidden");
+        document.getElementById("gardenFormContainer").classList.add("hidden");
+    }
+};
+document.getElementById("gardenOverlay").addEventListener("click", ()=>{GardenModule.hideForm();});
+<% if (request.getAttribute("editGarden") != null) { %>
+    GardenModule.showForm(true);
+<% } %>
+</script>
+</body>
+</html>

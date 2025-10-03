@@ -1,0 +1,137 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 48 48' fill='none'%3E%3Ccircle cx='24' cy='24' r='20' fill='%2322C55E'/%3E%3Ccircle cx='16' cy='20' r='4' fill='white'/%3E%3Ccircle cx='24' cy='32' r='4' fill='white'/%3E%3Ccircle cx='32' cy='20' r='4' fill='white'/%3E%3Cpath d='M16 20L24 32L32 20' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+    <title>ShareSphere</title>
+
+    <!-- Icons + Styles -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="<%= request.getContextPath() %>/css/index.css">
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="site-header">
+        <div class="header-left">
+            <button class="menu-toggle" id="headerToggle">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="logo">
+                <svg width="40" height="40" viewBox="0 0 48 48" fill="none">
+                    <circle cx="24" cy="24" r="20" fill="#22C55E"/>
+                    <circle cx="16" cy="20" r="4" fill="white"/>
+                    <circle cx="24" cy="32" r="4" fill="white"/>
+                    <circle cx="32" cy="20" r="4" fill="white"/>
+                    <path d="M16 20L24 32L32 20" stroke="white" stroke-width="2"/>
+                </svg>
+                ShareSphere
+            </div>
+        </div>
+
+        <%
+		    dao.users loggedUser = (dao.users) session.getAttribute("user");
+		    String profileImg = (loggedUser != null && loggedUser.getProfileImage() != null && !loggedUser.getProfileImage().isEmpty())
+		                        ? request.getContextPath() + "/uploads/" + loggedUser.getProfileImage()
+		                        : request.getContextPath() + "/images/profile.webp";
+		%>
+
+        <div class="header-right">
+            <% if (loggedUser != null) { %>
+                <span class="username"><%= loggedUser.getUsername() %></span>
+                <a href="<%= request.getContextPath() %>/user/setting.jsp">
+                    <img src="<%= profileImg %>" alt="Profile" class="profile-image"/>
+                </a>
+            <% } else { %>
+                <a href="<%= request.getContextPath() %>/login.jsp" class="login-btn">Login</a>
+            <% } %>
+        </div>
+    </header>
+
+    <!-- Sidebar -->
+    <aside class="site-sidebar" id="sidebar">
+	    <nav>
+	        <ul class="sidebar-nav">
+	            <li><a href="<%= request.getContextPath() %>/HomeServlet" class="nav-link">Home</a></li>
+	            <li><a href="<%= request.getContextPath() %>/UserProductServlet" class="nav-link">Domestic Products</a></li>
+	            <li><a href="<%= request.getContextPath() %>/UserGardenServlet" class="nav-link">Gardening</a></li>
+	            <li><a href="<%= request.getContextPath() %>/UserCookingServlet" class="nav-link">Cooking</a></li>
+	            <li><a href="<%= request.getContextPath() %>/UserBookServlet" class="nav-link active">Books</a></li>
+	            <li><a href="<%= request.getContextPath() %>/UserReviewServlet" class="nav-link">Review</a></li>
+	            <li><a href="<%= request.getContextPath() %>/UserContactServlet" class="nav-link">Contact Us</a></li>
+	        </ul>
+	    </nav>
+	</aside>
+
+    <!-- Main Content -->
+    <main class="site-main">
+
+        <!-- Books Section -->
+        <%@ page import="java.util.List" %>
+        <%@ page import="dao.Book" %>
+
+        <section class="books-section">
+            <div class="books-container">
+                <h1 class="section-title">Books Shelf</h1>
+                <p class="section-subtitle">Explore books and unlock your potential.</p>
+
+                <div class="books-grid">
+                    <%
+                        List<Book> books = (List<Book>) request.getAttribute("books");
+                        if (books != null && !books.isEmpty()) {
+                            for (Book book : books) {
+                    %>
+                        <div class="book-card">
+                            <% if (book.getImagePath() != null && !book.getImagePath().isEmpty()) { %>
+                                <img src="<%= book.getImagePath() %>" alt="<%= book.getName() %>" class="book-image">
+                            <% } else { %>
+                                <img src="<%= request.getContextPath() %>/images/default-book.png" alt="No Image" class="book-image">
+                            <% } %>
+
+                            <div class="book-info">
+                                <h3 class="book-title"><%= book.getName() %></h3>
+                                <p class="book-author">By <span class="highlight"><%= book.getAuthor() %></span></p>
+                                <a href="BookDetailServlet?id=<%= book.getId() %>" class="btn-view-more">View More</a>
+                            </div>
+                        </div>
+                    <%
+                            }
+                        } else {
+                    %>
+                        <p class="no-items">No books available.</p>
+                    <%
+                        }
+                    %>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="site-footer">
+            <div class="footer-logo">
+                <svg width="40" height="40" viewBox="0 0 48 48" fill="none">
+                    <circle cx="24" cy="24" r="20" fill="#22C55E"/>
+                    <circle cx="16" cy="20" r="4" fill="white"/>
+                    <circle cx="24" cy="32" r="4" fill="white"/>
+                    <circle cx="32" cy="20" r="4" fill="white"/>
+                    <path d="M16 20L24 32L32 20" stroke="white" stroke-width="2"/>
+                </svg>
+                ShareSphere
+            </div>
+            <p>© 2025 ShareSphere. All Rights Reserved.</p>
+            <div class="footer-socials">
+                <a href="#"><i class="fab fa-facebook-f"></i></a>
+                <a href="#"><i class="fab fa-tiktok"></i></a>
+                <a href="#"><i class="fab fa-telegram"></i></a>
+            </div>
+        </footer>
+
+    </main>
+
+    <!-- JavaScript -->
+    <script src="<%= request.getContextPath() %>/js/index.js"></script>
+    
+</body>
+</html>

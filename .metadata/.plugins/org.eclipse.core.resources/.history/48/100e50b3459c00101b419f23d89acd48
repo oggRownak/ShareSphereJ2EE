@@ -1,0 +1,48 @@
+package admin;
+
+import repository.BookRepository;
+import repository.CookingRepository;
+import repository.ProductRepository;
+import repository.GardenRepository;
+
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.*;
+import java.io.IOException;
+
+@WebServlet("/AdminDashboardServlet")
+public class AdminDashboardServlet extends HttpServlet {
+    private static final long serialVersionUID = 1L;
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        try {
+            // ✅ Create repository instances
+            BookRepository bookRepo = new BookRepository();
+            CookingRepository cookingRepo = new CookingRepository();
+            ProductRepository productRepo = new ProductRepository();
+            GardenRepository gardenRepo = new GardenRepository();
+
+            // ✅ Fetch counts from database
+            int bookCount = bookRepo.getAllBooks().size();
+            int cookingCount = cookingRepo.getAllCooking().size();
+            int productCount = productRepo.getAllProducts().size();
+            int gardenCount = gardenRepo.getAllGardens().size();
+
+            // ✅ Set counts as request attributes for JSP
+            request.setAttribute("bookCount", bookCount);
+            request.setAttribute("cookingCount", cookingCount);
+            request.setAttribute("productCount", productCount);
+            request.setAttribute("gardenCount", gardenCount);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            request.setAttribute("errorMessage", "Error fetching dashboard data: " + e.getMessage());
+        }
+
+        // ✅ Forward to admin dashboard JSP
+        request.getRequestDispatcher("/admin/admin-dashboard.jsp").forward(request, response);
+    }
+}

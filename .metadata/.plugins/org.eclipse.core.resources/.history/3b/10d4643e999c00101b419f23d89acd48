@@ -1,0 +1,28 @@
+//package user;
+//
+//import repository.BookRepository;
+//import dao.Book;
+//
+//import javax.servlet.ServletException;
+//import javax.servlet.annotation.WebServlet;
+//import javax.servlet.http.*;
+//import java.io.IOException;
+//import java.util.List;
+//
+//@WebServlet("/BooksServlet")
+//public class BooksServlet extends HttpServlet {
+//    private static final long serialVersionUID = 1L;
+//
+//    @Override
+//    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+//            throws ServletException, IOException {
+//
+//        BookRepository bookRepo = new BookRepository();
+//        List<Book> books = bookRepo.getAllBooks();
+//
+//        request.setAttribute("books", books);
+//
+//        // Forward to JSP
+//        request.getRequestDispatcher("index.jsp").forward(request, response);
+//    }
+//}

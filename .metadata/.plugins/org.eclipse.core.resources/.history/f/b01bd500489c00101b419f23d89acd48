@@ -1,0 +1,56 @@
+package admin;
+
+import repository.BookRepository;
+import repository.CookingRepository;
+import repository.ProductRepository;
+import repository.GardenRepository;
+//import repository.UserRepository; // you need to create this
+//import repository.AdminRepository; // you need to create this
+
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.*;
+import java.io.IOException;
+
+@WebServlet("/AdminDashboardServlet")
+public class AdminDashboardServlet extends HttpServlet {
+    private static final long serialVersionUID = 1L;
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        try {
+            // Repositories
+            BookRepository bookRepo = new BookRepository();
+            CookingRepository cookingRepo = new CookingRepository();
+            ProductRepository productRepo = new ProductRepository();
+            GardenRepository gardenRepo = new GardenRepository();
+            //UserRepository userRepo = new UserRepository();
+            //AdminRepository adminRepo = new AdminRepository();
+
+            // Get counts directly from database
+            int bookCount = bookRepo.getBookCount();
+            int cookingCount = cookingRepo.getCookingCount();
+            int productCount = productRepo.getProductCount();
+            int gardenCount = gardenRepo.getGardenCount();
+            //int usersCount = userRepo.getUserCount();
+            //int adminsCount = adminRepo.getAdminCount();
+
+            // Set attributes for JSP
+            request.setAttribute("bookCount", bookCount);
+            request.setAttribute("cookingCount", cookingCount);
+            request.setAttribute("productCount", productCount);
+            request.setAttribute("gardenCount", gardenCount);
+            //request.setAttribute("usersCount", usersCount);
+            //request.setAttribute("adminsCount", adminsCount);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            request.setAttribute("errorMessage", "Error fetching dashboard data: " + e.getMessage());
+        }
+
+        // Forward to JSP
+        request.getRequestDispatcher("/admin/admin-dashboard.jsp").forward(request, response);
+    }
+}

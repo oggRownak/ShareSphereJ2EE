@@ -1,0 +1,82 @@
+package admin;
+
+import dao.Garden;
+import repository.GardenRepository;
+
+import javax.servlet.ServletException;
+import javax.servlet.annotation.WebServlet;
+import javax.servlet.http.*;
+import java.io.IOException;
+import java.util.List;
+
+@WebServlet("/GardenServlet")
+public class GardenServlet extends HttpServlet {
+    private static final long serialVersionUID = 1L;
+    private GardenRepository repo = new GardenRepository();
+
+    protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        String action = request.getParameter("action");
+        String idParam = request.getParameter("id");
+
+        try {
+            if ("delete".equals(action) && idParam != null) {
+                int id = Integer.parseInt(idParam);
+                repo.deleteGarden(id);
+                response.sendRedirect("/admin/garden.jsp");
+                return;
+            }
+
+            if ("edit".equals(action) && idParam != null) {
+                int id = Integer.parseInt(idParam);
+                Garden editGarden = repo.getGardenById(id);
+                request.setAttribute("editGarden", editGarden);
+            }
+
+            // Load all gardens for display
+            List<Garden> gardens = repo.getAllGardens();
+            request.setAttribute("gardens", gardens);
+
+            request.getRequestDispatcher("/admin/garden.jsp").forward(request, response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.sendError(500, "Server error: " + e.getMessage());
+        }
+    }
+
+    protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        String action = request.getParameter("action");
+        String idParam = request.getParameter("id");
+        String name = request.getParameter("name");
+        String description = request.getParameter("description");
+        String costParam = request.getParameter("cost");
+        double cost = 0;
+        if (costParam != null && !costParam.isEmpty()) {
+            cost = Double.parseDouble(costParam);
+        }
+
+        // For simplicity, we will store image path as a string. You may need to handle multipart file upload separately.
+        String imagePath = request.getParameter("image");  
+
+        try {
+            Garden garden = new Garden();
+            garden.setName(name);
+            garden.setDescription(description);
+            garden.setCost(cost);
+            garden.setImagePath(imagePath);
+
+            if ("update".equals(action) && idParam != null && !idParam.isEmpty()) {
+                garden.setId(Integer.parseInt(idParam));
+                repo.updateGarden(garden);
+            } else {
+                repo.saveGarden(garden);
+            }
+
+            response.sendRedirect("/admin/garden.jsp");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.sendError(500, "Server error: " + e.getMessage());
+        }
+    }
+}

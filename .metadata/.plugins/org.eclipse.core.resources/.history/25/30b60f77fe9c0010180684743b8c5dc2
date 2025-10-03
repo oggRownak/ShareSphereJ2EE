@@ -1,0 +1,272 @@
+<%@ page import="java.util.List" %>
+<%@ page import="dao.Book" %>
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>📚 Admin - Books Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <style>
+        body {
+            font-family: "Segoe UI", sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #f7f8fa;
+        }
+        header {
+            background: #22C55E;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header .logo { font-size: 20px; font-weight: bold; }
+        header .profile-container { display:flex; align-items:center; gap:10px; }
+        header img { width:35px; height:35px; border-radius:50%; }
+
+        main { padding: 20px; }
+
+        h1 { margin-bottom: 10px; }
+        .count-text { margin-bottom: 20px; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        th, td {
+            padding: 12px;
+            border: 1px solid #eee;
+            text-align: center;
+        }
+        th {
+            background: #22C55E;
+            color: white;
+        }
+        tr:hover { background: #f9f9f9; }
+        img { width: 60px; border-radius: 4px; }
+
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display:inline-block;
+        }
+        .btn-add { background:#22C55E; color:white; margin-bottom:12px; }
+        .btn-edit { background:#ffc107; color:white; }
+        .btn-delete { background:#dc3545; color:white; }
+        .btn-cancel { background:#6c757d; color:white; }
+
+        /* Popup */
+        .popup-overlay {
+            position: fixed;
+            top:0; left:0; right:0; bottom:0;
+            background: rgba(0,0,0,0.4);
+            display:none;
+            z-index: 99;
+        }
+        .popup-container {
+            position: fixed;
+            top:50%; left:50%;
+            transform: translate(-50%, -50%);
+            background:#fff;
+            padding:20px;
+            border-radius:8px;
+            width:400px;
+            max-width:90%;
+            box-shadow:0 2px 10px rgba(0,0,0,0.2);
+            display:none;
+            z-index:100;
+        }
+        .popup-container h2 { margin-top:0; }
+        .popup-container form { display:flex; flex-direction:column; }
+        .popup-container input, .popup-container textarea {
+            margin-bottom:12px;
+            padding:8px;
+            border:1px solid #ccc;
+            border-radius:4px;
+        }
+        .popup-container button {
+            margin-top: 5px;
+        }
+
+        .backBtn {
+            margin-top:20px;
+            padding:8px 14px;
+            border:none;
+            border-radius:4px;
+            cursor:pointer;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">📚 Admin Dashboard</div>
+        <div class="profile-container">
+            <%
+              dao.admin loggedAdmin = (dao.admin) session.getAttribute("admin");
+              String adminName = "Admin";
+              String profileImg = request.getContextPath() + "/images/profile.webp";
+
+              if (loggedAdmin != null) {
+                if (loggedAdmin.getUsername() != null && !loggedAdmin.getUsername().isEmpty()) {
+                  adminName = loggedAdmin.getUsername();
+                }
+                if (loggedAdmin.getProfileImage() != null && !loggedAdmin.getProfileImage().isEmpty()) {
+                  profileImg = loggedAdmin.getProfileImage();
+                }
+              }
+            %>
+            <span id="adminName"><%= adminName %></span>
+            <img id="adminProfileImg" src="<%= profileImg %>" alt="profile">
+        </div>
+    </header>
+
+    <main>
+        <section id="books">
+            <h1>Books Management</h1>
+
+            <div class="count-text">
+                <h3>Total Books: 
+                    <span id="totalBooksCount">
+                        <%= (request.getAttribute("books") != null ? ((List<Book>)request.getAttribute("books")).size() : 0) %>
+                    </span>
+                </h3>
+            </div>
+
+            <button class="btn btn-add" onclick="BooksModule.showForm()">➕ Add New Book</button>
+
+            <!-- Table -->
+            <table>
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Thumbnail</th>
+                        <th>Name</th>
+                        <th>Author</th>
+                        <th>Description</th>
+                        <th>PDF</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <%
+                    List<Book> books = (List<Book>) request.getAttribute("books");
+                    if (books != null && !books.isEmpty()) {
+                        int i = 1;
+                        for (Book book : books) {
+                %>
+                    <tr>
+                        <td><%= i++ %></td>
+                        <td>
+                            <% if (book.getImagePath() != null && !book.getImagePath().isEmpty()) { %>
+                                <img src="<%= request.getContextPath() %>/<%= book.getImagePath() %>" alt="thumbnail">
+                            <% } %>
+                        </td>
+                        <td><%= book.getName() %></td>
+                        <td><%= book.getAuthor() %></td>
+                        <td><%= book.getDescription() %></td>
+                        <td>
+                            <% if (book.getPdfPath() != null && !book.getPdfPath().isEmpty()) { %>
+                                <a href="<%= request.getContextPath() %>/<%= book.getPdfPath() %>" target="_blank">📖 View</a>
+                            <% } else { %>
+                                N/A
+                            <% } %>
+                        </td>
+                        <td>
+                            <a href="BookServlet?action=edit&id=<%= book.getId() %>" class="btn btn-edit">✏ Edit</a>
+                            <a href="BookServlet?action=delete&id=<%= book.getId() %>" class="btn btn-delete"
+                               onclick="return confirm('Are you sure you want to delete this book?');">🗑 Delete</a>
+                        </td>
+                    </tr>
+                <%
+                        }
+                    } else {
+                %>
+                    <tr><td colspan="7">No books found.</td></tr>
+                <%
+                    }
+                %>
+                </tbody>
+            </table>
+        </section>
+
+        <button class="backBtn" style="background:#22C55E;">
+            <a href="<%=request.getContextPath()%>/AdminDashboardServlet" style="text-decoration:none;color:white;">⬅ Back</a>
+        </button>
+    </main>
+
+    <!-- Overlay -->
+    <div class="popup-overlay" id="bookOverlay"></div>
+
+    <!-- Popup Form -->
+    <div class="popup-container" id="bookFormContainer">
+        <h2 id="bookFormTitle">Add / Edit Book</h2>
+        <form id="bookForm" action="<%=request.getContextPath()%>/BookServlet" method="post" enctype="multipart/form-data" accept-charset="UTF-8">
+            <input type="hidden" id="bookId" name="id" value="<%= (request.getAttribute("editBook") != null ? ((Book)request.getAttribute("editBook")).getId() : "") %>">
+            <input type="hidden" name="action" value="<%= (request.getAttribute("editBook") != null ? "update" : "save") %>">
+
+            <input type="text" id="bookName" name="name" placeholder="Book Name" required 
+                   value="<%= (request.getAttribute("editBook") != null ? ((Book)request.getAttribute("editBook")).getName() : "") %>">
+
+            <input type="text" id="bookAuthor" name="author" placeholder="Author" required
+                   value="<%= (request.getAttribute("editBook") != null ? ((Book)request.getAttribute("editBook")).getAuthor() : "") %>">
+
+            <textarea id="bookDescription" name="description" rows="3" placeholder="Description" required><%= (request.getAttribute("editBook") != null ? ((Book)request.getAttribute("editBook")).getDescription() : "") %></textarea>
+
+            <label for="bookImage"><i class="fas fa-upload"></i> Upload Thumbnail</label>
+            <input type="file" id="bookImage" name="image" accept="image/*">
+
+            <label for="bookPDF"><i class="fas fa-upload"></i> Upload PDF</label>
+            <input type="file" id="bookPDF" name="pdf" accept="application/pdf">
+
+            <button type="submit" class="btn btn-add">💾 Save</button>
+            <button type="button" onclick="BooksModule.hideForm()" class="btn btn-cancel">❌ Cancel</button>
+        </form>
+    </div>
+
+    <script>
+        const BooksModule = {
+            showForm(editMode = false) {
+                document.getElementById("bookOverlay").style.display = "block";
+                document.getElementById("bookFormContainer").style.display = "block";
+
+                if (!editMode) {
+                    document.getElementById("bookFormTitle").textContent = "Add New Book";
+                    document.getElementById("bookId").value = "";
+                    document.querySelector("input[name='action']").value = "save";
+                    document.getElementById("bookName").value = "";
+                    document.getElementById("bookAuthor").value = "";
+                    document.getElementById("bookDescription").value = "";
+                } else {
+                    document.getElementById("bookFormTitle").textContent = "Edit Book";
+                    document.querySelector("input[name='action']").value = "update";
+                }
+            },
+            hideForm() {
+                document.getElementById("bookOverlay").style.display = "none";
+                document.getElementById("bookFormContainer").style.display = "none";
+            }
+        };
+
+        document.getElementById("bookOverlay").addEventListener("click", () => {
+            BooksModule.hideForm();
+        });
+
+        window.addEventListener("DOMContentLoaded", () => {
+            <% if (request.getAttribute("editBook") != null) { %>
+                BooksModule.showForm(true);
+            <% } %>
+        });
+    </script>
+</body>
+</html>
